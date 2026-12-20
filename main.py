@@ -3,6 +3,26 @@ import sys
 sys.setrecursionlimit(10000)
 
 
+_GEOMETRY = {}
+
+
+def geometry(n):
+    # Peers and lines depend only on N; a batch reuses them per puzzle.
+    got = _GEOMETRY.get(n)
+    if got is None:
+        peers = []
+        for r in range(n):
+            for c in range(n):
+                p = [r * n + cc for cc in range(n) if cc != c]
+                p += [rr * n + c for rr in range(n) if rr != r]
+                peers.append(p)
+        lines = [[r * n + c for c in range(n)] for r in range(n)]
+        lines += [[r * n + c for r in range(n)] for c in range(n)]
+        got = (peers, lines)
+        _GEOMETRY[n] = got
+    return got
+
+
 def solve_one(n, grid, ineq):
     nn = n * n
     full = (1 << (n + 1)) - 2  # bits 1..n
@@ -10,17 +30,7 @@ def solve_one(n, grid, ineq):
     for i, v in enumerate(grid):
         if v:
             dom[i] = 1 << v
-    peers = []
-    for r in range(n):
-        for c in range(n):
-            p = [r * n + cc for cc in range(n) if cc != c]
-            p += [rr * n + c for rr in range(n) if rr != r]
-            peers.append(p)
-    lines = []
-    for r in range(n):
-        lines.append([r * n + c for c in range(n)])
-    for c in range(n):
-        lines.append([r * n + c for r in range(n)])
+    peers, lines = geometry(n)
     greater = [[] for _ in range(nn)]  # cells that must be > i
     smaller = [[] for _ in range(nn)]  # cells that must be < i
     for a, b in ineq:
